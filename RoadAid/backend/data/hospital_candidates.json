@@ -1,0 +1,51 @@
+
+[
+  {
+    "candidate_id": "GOV-ACH-001",
+    "name": "Area Hospital Achampet",
+    "facility_type": "Area Hospital",
+    "locality": "Achampet",
+    "district": "Nagarkurnool",
+    "address": null,
+    "latitude": null,
+    "longitude": null,
+    "identity_source": "Nagarkurnool District Government - District Officers",
+    "identity_source_url": "https://nagarkurnool.telangana.gov.in/district-officers/",
+    "identity_verified": true,
+    "coordinates_verified": false,
+    "capability_status": "unverified",
+    "operational_telemetry": "not_seeded"
+  },
+  {
+    "candidate_id": "GOV-KWK-001",
+    "name": "CHC - Kalwakurthy",
+    "facility_type": "Community Health Centre",
+    "locality": "Kalwakurthy",
+    "district": "Nagarkurnool",
+    "address": null,
+    "latitude": null,
+    "longitude": null,
+    "identity_source": "Telangana Vaidya Vidhana Parishad",
+    "identity_source_url": "https://vvp.telangana.gov.in/content.php?U=6",
+    "identity_verified": true,
+    "coordinates_verified": false,
+    "capability_status": "unverified",
+    "operational_telemetry": "not_seeded"
+  },
+  {
+    "candidate_id": "GOV-AMG-001",
+    "name": "CHC Amangal",
+    "facility_type": "Community Health Centre",
+    "locality": "Amangal",
+    "district": "Rangareddy",
+    "address": null,
+    "latitude": null,
+    "longitude": null,
+    "identity_source": "Telangana Vaidya Vidhana Parishad - CHC list",
+    "identity_source_url": "https://vvp.telangana.gov.in/content.php?U=2",
+    "identity_verified": true,
+    "coordinates_verified": false,
+    "capability_status": "unverified",
+    "operational_telemetry": "not_seeded"
+  }
+]
