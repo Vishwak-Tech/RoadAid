@@ -19,9 +19,6 @@ def _minimum_eta(candidates, eta_by_hospital_id):
 def _classify_empty_definitive_candidates(rejections):
     """
     Apply escalation precedence when no definitive candidate survives FILTER.
-
-    Only definitive rejections are relevant here. A hospital missing a
-    required clinical capability is not considered a capable facility.
     """
     definitive_rejections = [
         rejection
@@ -79,22 +76,21 @@ def evaluate_trigger(filtered, incident, eta_by_hospital_id):
     """
     Determine the routing action after hospital filtering.
 
-    eta_by_hospital_id contains travel times in minutes from the incident
-    origin, keyed by hospital database ID.
+    Stabilization is required only when an observation triggers it
+    AND definitive care exceeds the configured ETA threshold.
     """
     definitive = filtered["definitive_candidates"]
     stabilizers = filtered["stabilization_candidates"]
     rejections = filtered["rejections"]
 
-    # Escalation takes precedence when no definitive candidate exists.
     if not definitive:
         return _classify_empty_definitive_candidates(rejections)
 
     flags = []
     trigger_provenance = "TRIGGER_CONFIRMED_OBSERVATION"
 
-    # Unknown breathing is conservatively treated as ineffective for
-    # trigger evaluation only. The incident's stored value is unchanged.
+    # Unknown breathing is conservatively treated as ineffective
+    # for trigger evaluation only. Stored incident data is unchanged.
     breathing_effective = incident.breathing
 
     if breathing_effective is None:
@@ -102,8 +98,9 @@ def evaluate_trigger(filtered, incident, eta_by_hospital_id):
         flags.append("FLAG_UNCONFIRMED_BREATHING")
         trigger_provenance = "TRIGGER_UNCONFIRMED_BREATHING_DEFAULT"
 
-    need_stabilization = (
-        breathing_effective is False or incident.heavy_bleeding is True
+    observation_requires_stabilization = (
+        breathing_effective is False
+        or incident.heavy_bleeding is True
     )
 
     capable_hospital, eta_capable = _minimum_eta(
@@ -115,21 +112,34 @@ def evaluate_trigger(filtered, incident, eta_by_hospital_id):
             "Missing ETA data for all definitive hospital candidates."
         )
 
-    if not need_stabilization or eta_capable <= CONFIG.stabilize_eta_threshold_min:
+    need_stabilization = (
+        observation_requires_stabilization
+        and eta_capable > CONFIG.stabilize_eta_threshold_min
+    )
+
+    # Direct definitive route when stabilization is not required.
+    if not need_stabilization:
+        if observation_requires_stabilization:
+            reason = (
+                "Definitive care is within the stabilization ETA threshold."
+            )
+        else:
+            reason = "Stabilization trigger is absent."
+
         return {
             "decision": "ROUTE_DIRECT_DEFINITIVE",
-            "reason": (
-                "Stabilization trigger is absent."
-                if not need_stabilization
-                else "Definitive care is within the stabilization ETA threshold."
+            "reason": reason,
+            "need_stabilization": False,
+            "observation_requires_stabilization": (
+                observation_requires_stabilization
             ),
-            "need_stabilization": need_stabilization,
             "definitive_hospital_id": capable_hospital.id,
             "eta_capable_min": eta_capable,
             "flags": flags,
             "trigger_provenance": trigger_provenance,
         }
 
+    # Stabilization is required: find the nearest valid stabilizer.
     stabilizer, eta_stabilizer = _minimum_eta(
         stabilizers, eta_by_hospital_id
     )
@@ -137,8 +147,12 @@ def evaluate_trigger(filtered, incident, eta_by_hospital_id):
     if stabilizer is not None and eta_stabilizer < eta_capable:
         return {
             "decision": "ROUTE_STABILIZE_FIRST",
-            "reason": "A valid stabilization facility is strictly closer than definitive care.",
+            "reason": (
+                "A valid stabilization facility is strictly closer "
+                "than definitive care."
+            ),
             "need_stabilization": True,
+            "observation_requires_stabilization": True,
             "stabilization_hospital_id": stabilizer.id,
             "eta_stabilizer_min": eta_stabilizer,
             "definitive_hospital_id": capable_hospital.id,
@@ -151,8 +165,12 @@ def evaluate_trigger(filtered, incident, eta_by_hospital_id):
 
     return {
         "decision": "ROUTE_DIRECT_BYPASS_FALLBACK",
-        "reason": "No valid stabilization facility is strictly closer than definitive care.",
+        "reason": (
+            "No valid stabilization facility is strictly closer "
+            "than definitive care."
+        ),
         "need_stabilization": True,
+        "observation_requires_stabilization": True,
         "stabilization_hospital_id": None,
         "eta_stabilizer_min": eta_stabilizer,
         "definitive_hospital_id": capable_hospital.id,

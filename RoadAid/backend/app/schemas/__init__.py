@@ -7,7 +7,6 @@ from app.schemas.routing import (
     RouteResponse,
     TriggerResponse,
     RoutingEvaluationResponse,
-    RouteETAInput,
     RoutingEvaluationRequest,
 )
 
@@ -20,6 +19,5 @@ __all__ = [
     "RouteResponse",
     "TriggerResponse",
     "RoutingEvaluationResponse",
-    "RouteETAInput",
     "RoutingEvaluationRequest",
 ]

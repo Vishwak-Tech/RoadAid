@@ -1,5 +1,5 @@
 
-from pydantic import BaseModel, ConfigDict,  Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class RankingItem(BaseModel):
@@ -42,31 +42,8 @@ class RoutingEvaluationResponse(BaseModel):
     eligible_definitive_hospital_ids: list[int]
     eligible_stabilization_hospital_ids: list[int]
     direct_bypass_alternative: dict | None = None
-
-
-class RouteETAInput(BaseModel):
-    source_hospital_id: int
-    destination_hospital_id: int
-    eta_min: float = Field(ge=0)
+    eta_metadata: dict
 
 
 class RoutingEvaluationRequest(BaseModel):
     incident_id: int = Field(gt=0)
-
-    # Hospital ID -> ETA from incident in minutes.
-    eta_from_origin: dict[str, float]
-
-    # Inter-hospital travel times.
-    eta_between_origin: list[RouteETAInput] = Field(
-        default_factory=list
-    )
-
-    # Stabilizer ID -> definitive hospital ID -> ETA.
-    eta_from_stabilizer: dict[str, dict[str, float]] = Field(
-        default_factory=dict
-    )
-
-    # Stabilizer ID -> inter-hospital ETA records.
-    eta_between_from_stabilizer: dict[
-        str, list[RouteETAInput]
-    ] = Field(default_factory=dict)

@@ -10,17 +10,75 @@ from app.schemas import (
     RoutingEvaluationRequest,
     RoutingEvaluationResponse,
 )
+from app.services.eta import calculate_eta
 
 
 router = APIRouter(prefix="/routing", tags=["Routing"])
 
 
-def _convert_eta_pairs(pairs):
-    """Convert ETA records into (source_id, destination_id) keys."""
-    return {
-        (item.source_hospital_id, item.destination_hospital_id): item.eta_min
-        for item in pairs
+def build_eta_maps(incident, hospitals):
+    """Build ETA maps for all hospitals using the configured fallback."""
+
+    coordinates = {
+        "incident": (incident.latitude, incident.longitude),
     }
+
+    coordinates.update({
+        hospital.id: (hospital.latitude, hospital.longitude)
+        for hospital in hospitals
+    })
+
+    eta_metadata = {}
+
+    def get_eta(source_id, destination_id):
+        result = calculate_eta(
+            source_id=source_id,
+            destination_id=destination_id,
+            coordinates=coordinates,
+        )
+
+        eta_metadata[f"{source_id}->{destination_id}"] = result
+        return result["eta_min"]
+
+    eta_from_origin = {
+        hospital.id: get_eta("incident", hospital.id)
+        for hospital in hospitals
+    }
+
+    eta_between_origin = {
+        (source.id, destination.id): get_eta(source.id, destination.id)
+        for source in hospitals
+        for destination in hospitals
+        if source.id != destination.id
+    }
+
+    eta_from_stabilizer = {}
+    eta_between_from_stabilizer = {}
+
+    for stabilizer in hospitals:
+        eta_from_stabilizer[stabilizer.id] = {
+            hospital.id: get_eta(stabilizer.id, hospital.id)
+            for hospital in hospitals
+            if hospital.id != stabilizer.id
+        }
+
+        eta_between_from_stabilizer[stabilizer.id] = {
+            (source.id, destination.id): get_eta(
+                source.id,
+                destination.id,
+            )
+            for source in hospitals
+            for destination in hospitals
+            if source.id != destination.id
+        }
+
+    return (
+        eta_from_origin,
+        eta_between_origin,
+        eta_from_stabilizer,
+        eta_between_from_stabilizer,
+        eta_metadata,
+    )
 
 
 @router.post(
@@ -44,29 +102,13 @@ def evaluate_incident_route(
     ).all()
 
     try:
-        eta_from_origin = {
-            int(hospital_id): eta
-            for hospital_id, eta in payload.eta_from_origin.items()
-        }
-
-        eta_between_origin = _convert_eta_pairs(
-            payload.eta_between_origin
-        )
-
-        eta_from_stabilizer = {
-            int(stabilizer_id): {
-                int(hospital_id): eta
-                for hospital_id, eta in destinations.items()
-            }
-            for stabilizer_id, destinations
-            in payload.eta_from_stabilizer.items()
-        }
-
-        eta_between_from_stabilizer = {
-            int(stabilizer_id): _convert_eta_pairs(pairs)
-            for stabilizer_id, pairs
-            in payload.eta_between_from_stabilizer.items()
-        }
+        (
+            eta_from_origin,
+            eta_between_origin,
+            eta_from_stabilizer,
+            eta_between_from_stabilizer,
+            eta_metadata,
+        ) = build_eta_maps(incident, hospitals)
 
         result = calculate_route(
             hospitals=hospitals,
@@ -76,6 +118,16 @@ def evaluate_incident_route(
             eta_from_stabilizer=eta_from_stabilizer,
             eta_between_from_stabilizer=eta_between_from_stabilizer,
         )
+
+        result["eta_metadata"] = {
+            "method": "HAVERSINE_FALLBACK",
+            "description": (
+                "Approximate travel-time estimates using straight-line "
+                "distance, a detour factor, and configured fallback speed. "
+                "Not verified road-navigation ETAs."
+            ),
+            "calculations": eta_metadata,
+        }
 
         return result
 

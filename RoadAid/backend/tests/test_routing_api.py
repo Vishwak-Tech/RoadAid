@@ -64,10 +64,7 @@ def test_routing_returns_404_for_missing_incident(api_environment):
 
     response = client.post(
         "/api/v1/routing/evaluate",
-        json={
-            "incident_id": 999,
-            "eta_from_origin": {},
-        },
+        json={"incident_id": 999},
     )
 
     assert response.status_code == 404
@@ -81,10 +78,7 @@ def test_routing_returns_unresolved_when_no_hospitals_exist(
 
     response = client.post(
         "/api/v1/routing/evaluate",
-        json={
-            "incident_id": incident_id,
-            "eta_from_origin": {},
-        },
+        json={"incident_id": incident_id},
     )
 
     assert response.status_code == 200
@@ -95,6 +89,7 @@ def test_routing_returns_unresolved_when_no_hospitals_exist(
     )
     assert data["route"] is None
     assert data["ranking"] == []
+    assert data["eta_metadata"]["method"] == "HAVERSINE_FALLBACK"
 
 
 def test_routing_returns_direct_definitive_decision(api_environment):
@@ -129,12 +124,7 @@ def test_routing_returns_direct_definitive_decision(api_environment):
 
     response = client.post(
         "/api/v1/routing/evaluate",
-        json={
-            "incident_id": incident_id,
-            "eta_from_origin": {
-                "1": 15,
-            },
-        },
+        json={"incident_id": incident_id},
     )
 
     assert response.status_code == 200
@@ -143,3 +133,7 @@ def test_routing_returns_direct_definitive_decision(api_environment):
     assert data["trigger"]["decision"] == "ROUTE_DIRECT_DEFINITIVE"
     assert data["route"]["destination_hospital_id"] == 1
     assert data["ranking"][0]["hospital_id"] == 1
+    assert data["eta_metadata"]["method"] == "HAVERSINE_FALLBACK"
+    assert data["eta_metadata"]["calculations"]["incident->1"]["source"] == (
+        "HAVERSINE_FALLBACK"
+    )
