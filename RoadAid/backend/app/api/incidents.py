@@ -40,6 +40,16 @@ def create_incident(
 
     return incident
 
+@router.get("", response_model=list[IncidentResponse])
+def list_incidents(
+    db: Session = Depends(get_db),
+):
+    return (
+        db.query(Incident)
+        .order_by(Incident.created_at.desc(), Incident.id.desc())
+        .all()
+    )
+
 
 @router.get("/{incident_id}", response_model=IncidentResponse)
 def get_incident(

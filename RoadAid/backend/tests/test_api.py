@@ -87,6 +87,50 @@ def test_get_existing_incident(client):
     assert response.status_code == 200
     assert response.json()["id"] == incident_id
 
+def test_list_incidents_returns_empty_list(client):
+    response = client.get("/api/v1/incidents")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_list_incidents_returns_created_incidents(client):
+    first_response = client.post(
+        "/api/v1/incidents",
+        json={
+            "latitude": 17.385,
+            "longitude": 78.4867,
+            "breathing": None,
+            "heavy_bleeding": True,
+        },
+    )
+
+    second_response = client.post(
+        "/api/v1/incidents",
+        json={
+            "latitude": 17.400,
+            "longitude": 78.490,
+            "breathing": False,
+            "heavy_bleeding": False,
+        },
+    )
+
+    assert first_response.status_code == 201
+    assert second_response.status_code == 201
+
+    response = client.get("/api/v1/incidents")
+
+    assert response.status_code == 200
+
+    incidents = response.json()
+
+    assert len(incidents) == 2
+    assert incidents[0]["id"] == second_response.json()["id"]
+    assert incidents[1]["id"] == first_response.json()["id"]
+
+    assert incidents[1]["breathing"] is None
+    assert incidents[1]["heavy_bleeding"] is True
+
 
 def test_get_missing_incident_returns_404(client):
     response = client.get("/api/v1/incidents/9999")
