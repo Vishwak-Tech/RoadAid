@@ -20,6 +20,11 @@ class IncidentCreate(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
 
 
+class BreathingConfirmationRequest(BaseModel):
+    # Required: accepts only true or false, never null.
+    breathing: bool
+
+
 class IncidentResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -27,10 +32,17 @@ class IncidentResponse(BaseModel):
     incident_code: str
     latitude: float
     longitude: float
+
     conscious: bool | None
     breathing: bool | None
+
+    # Dispatcher confirmation fields.
+    breathing_confirmed: bool | None
+    breathing_confirmed_at: datetime | None
+
     heavy_bleeding: bool | None
     suspected_head_injury: bool | None
+
     patient_count: int
     description: str | None
     status: str

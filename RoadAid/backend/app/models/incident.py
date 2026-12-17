@@ -47,6 +47,19 @@ class Incident(Base):
 
     conscious: Mapped[bool | None] = mapped_column(nullable=True)
     breathing: Mapped[bool | None] = mapped_column(nullable=True)
+
+    # Dispatcher confirmation; preserves the original reporter observation.
+    breathing_confirmed: Mapped[bool | None] = mapped_column(
+        nullable=True,
+        default=None,
+    )
+
+    breathing_confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        default=None,
+    )
+
     heavy_bleeding: Mapped[bool | None] = mapped_column(nullable=True)
     suspected_head_injury: Mapped[bool | None] = mapped_column(nullable=True)
 

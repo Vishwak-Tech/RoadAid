@@ -43,6 +43,7 @@ class RoutingEvaluationResponse(BaseModel):
     eligible_stabilization_hospital_ids: list[int]
     direct_bypass_alternative: dict | None = None
     eta_metadata: dict
+    evaluation_fingerprint: str
 
 
 class RoutingEvaluationRequest(BaseModel):

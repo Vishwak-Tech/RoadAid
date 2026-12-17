@@ -36,7 +36,10 @@ def _classify_empty_definitive_candidates(rejections):
     if stale_capable:
         return {
             "decision": "ESCALATE_CALL_TO_VERIFY_STALE",
-            "reason": "At least one clinically capable hospital has stale required data.",
+            "reason": (
+                "At least one clinically capable hospital has stale "
+                "required data."
+            ),
             "affected_hospital_ids": [
                 item["hospital_id"] for item in stale_capable
             ],
@@ -57,7 +60,10 @@ def _classify_empty_definitive_candidates(rejections):
     ):
         return {
             "decision": "ESCALATE_REGIONAL_REROUTE",
-            "reason": "All clinically capable facilities were excluded due to diversion or unavailable beds.",
+            "reason": (
+                "All clinically capable facilities were excluded due to "
+                "diversion or unavailable beds."
+            ),
             "affected_hospital_ids": [
                 item["hospital_id"] for item in definitive_rejections
             ],
@@ -65,7 +71,10 @@ def _classify_empty_definitive_candidates(rejections):
 
     return {
         "decision": "UNRESOLVED_NO_CAPABLE_FACILITY",
-        "reason": "No definitive candidate survived, and the exclusions do not match a defined escalation case.",
+        "reason": (
+            "No definitive candidate survived, and the exclusions do not "
+            "match a defined escalation case."
+        ),
         "affected_hospital_ids": [
             item["hospital_id"] for item in definitive_rejections
         ],
@@ -76,8 +85,9 @@ def evaluate_trigger(filtered, incident, eta_by_hospital_id):
     """
     Determine the routing action after hospital filtering.
 
-    Stabilization is required only when an observation triggers it
-    AND definitive care exceeds the configured ETA threshold.
+    Dispatcher-confirmed breathing takes precedence over the original
+    reporter observation. Unknown breathing is conservatively treated
+    as ineffective for trigger evaluation only.
     """
     definitive = filtered["definitive_candidates"]
     stabilizers = filtered["stabilization_candidates"]
@@ -89,10 +99,22 @@ def evaluate_trigger(filtered, incident, eta_by_hospital_id):
     flags = []
     trigger_provenance = "TRIGGER_CONFIRMED_OBSERVATION"
 
-    # Unknown breathing is conservatively treated as ineffective
-    # for trigger evaluation only. Stored incident data is unchanged.
-    breathing_effective = incident.breathing
+    # Prefer dispatcher-confirmed breathing when available.
+    # getattr preserves compatibility with older test objects.
+    breathing_confirmed = getattr(
+        incident,
+        "breathing_confirmed",
+        None,
+    )
 
+    breathing_effective = (
+        breathing_confirmed
+        if breathing_confirmed is not None
+        else incident.breathing
+    )
+
+    # Unknown breathing is conservatively treated as ineffective.
+    # The original incident observation remains unchanged.
     if breathing_effective is None:
         breathing_effective = False
         flags.append("FLAG_UNCONFIRMED_BREATHING")
@@ -104,7 +126,8 @@ def evaluate_trigger(filtered, incident, eta_by_hospital_id):
     )
 
     capable_hospital, eta_capable = _minimum_eta(
-        definitive, eta_by_hospital_id
+        definitive,
+        eta_by_hospital_id,
     )
 
     if capable_hospital is None:
@@ -141,7 +164,8 @@ def evaluate_trigger(filtered, incident, eta_by_hospital_id):
 
     # Stabilization is required: find the nearest valid stabilizer.
     stabilizer, eta_stabilizer = _minimum_eta(
-        stabilizers, eta_by_hospital_id
+        stabilizers,
+        eta_by_hospital_id,
     )
 
     if stabilizer is not None and eta_stabilizer < eta_capable:

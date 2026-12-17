@@ -136,16 +136,19 @@ function RouteLeg({
 }
 
 function RoutingRecommendation({ evaluation }) {
-  if (!evaluation) return null;
+  if (!evaluation || typeof evaluation !== "object") return null;
 
-  const {
-    trigger = {},
-    route = {},
-    ranking = [],
-    rejections = [],
-    direct_bypass_alternative: directBypassAlternative,
-    eta_metadata: etaMetadata,
-  } = evaluation;
+  const trigger = evaluation.trigger ?? {};
+  const route = evaluation.route ?? {};
+  const ranking = Array.isArray(evaluation.ranking)
+    ? evaluation.ranking
+    : [];
+  const rejections = Array.isArray(evaluation.rejections)
+    ? evaluation.rejections
+    : [];
+  const directBypassAlternative =
+    evaluation.direct_bypass_alternative ?? null;
+  const etaMetadata = evaluation.eta_metadata ?? null;
 
   const decision =
     route.decision || trigger.decision || "UNKNOWN";
@@ -165,7 +168,7 @@ function RoutingRecommendation({ evaluation }) {
 
   // A two-leg route contains its definitive ranking inside leg_2.
   const displayedRanking = isStabilizeFirst
-    ? route.leg_2?.ranking || []
+    ? (Array.isArray(route.leg_2?.ranking) ? route.leg_2.ranking : [])
     : ranking;
 
   // Collect hospital information from all returned API sections.
@@ -173,7 +176,7 @@ function RoutingRecommendation({ evaluation }) {
     ...ranking,
     ...displayedRanking,
     ...rejections,
-    ...(directBypassAlternative?.ranking || []),
+    ...(Array.isArray(directBypassAlternative?.ranking) ? directBypassAlternative.ranking : []),
   ];
 
   function getHospitalName(hospitalId) {
@@ -213,9 +216,7 @@ function RoutingRecommendation({ evaluation }) {
     directBypassHospitalId,
   );
 
-  const flags = Array.isArray(trigger.flags)
-    ? trigger.flags
-    : [];
+  const flags = Array.isArray(trigger.flags) ? trigger.flags : [];
 
   return (
     <section className="space-y-6" aria-label="Routing recommendation">
