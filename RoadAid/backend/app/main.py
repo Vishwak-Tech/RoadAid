@@ -1,8 +1,8 @@
-
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import incidents, hospitals, routing
-from fastapi.middleware.cors import CORSMiddleware
+from app.websocket import router as websocket_router
 
 
 app = FastAPI(
@@ -19,20 +19,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(
-    incidents.router,
-    prefix="/api/v1",
-)
-
-app.include_router(
-    hospitals.router,
-    prefix="/api/v1",
-)
-
-app.include_router(
-    routing.router,
-    prefix="/api/v1",
-)
+app.include_router(incidents.router, prefix="/api/v1")
+app.include_router(hospitals.router, prefix="/api/v1")
+app.include_router(routing.router, prefix="/api/v1")
+app.include_router(websocket_router.router)
 
 
 @app.get("/health", tags=["Health"])

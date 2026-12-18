@@ -10,6 +10,7 @@ from app.schemas import (
     HospitalCaseResponse,
     HospitalCaseDecisionRequest,
 )
+from app.websocket.manager import manager
 
 
 router = APIRouter(prefix="/hospitals", tags=["Hospitals"])
@@ -50,7 +51,7 @@ def list_hospital_cases(
     "/{hospital_id}/cases/{case_id}/decision",
     response_model=HospitalCaseResponse,
 )
-def decide_hospital_case(
+async def decide_hospital_case(
     hospital_id: int,
     case_id: int,
     payload: HospitalCaseDecisionRequest,
@@ -131,7 +132,6 @@ def decide_hospital_case(
         db.commit()
 
         updated_case = db.get(HospitalCase, case_id_value)
-        return updated_case
 
     except HTTPException:
         raise
@@ -139,3 +139,16 @@ def decide_hospital_case(
     except Exception:
         db.rollback()
         raise
+
+    # Broadcast only after the database transaction succeeds.
+    await manager.broadcast({
+        "event": f"HOSPITAL_CASE_{decision}",
+        "incident_id": incident_id,
+        "hospital_id": hospital_id,
+        "hospital_name": hospital_name,
+        "hospital_case_id": case_id_value,
+        "case_role": case_role,
+        "status": decision,
+    })
+
+    return updated_case

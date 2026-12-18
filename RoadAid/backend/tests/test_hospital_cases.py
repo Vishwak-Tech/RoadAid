@@ -11,6 +11,9 @@ from app.database import Base, get_db
 from app.main import app
 from app.models import AuditLog, Hospital, HospitalCase
 
+from unittest.mock import AsyncMock
+from app.websocket.manager import manager
+
 
 @pytest.fixture
 def api_environment():
@@ -242,3 +245,96 @@ def test_invalid_hospital_decision_returns_422(api_environment):
     )
 
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "decision",
+    ["ACCEPTED", "DIVERTED"],
+)
+def test_hospital_decision_broadcasts_websocket_event(
+    api_environment,
+    decision,
+):
+    client, TestingSessionLocal = api_environment
+    incident_id = create_incident(client)
+
+    with TestingSessionLocal() as db:
+        hospital = create_hospital(db)
+        case = create_hospital_case(
+            db,
+            hospital.id,
+            incident_id,
+        )
+
+        hospital_id = hospital.id
+        case_id = case.id
+        hospital_name = hospital.name
+        case_role = case.case_role
+
+    with client.websocket_connect("/ws/dispatcher") as websocket:
+        response = client.post(
+            f"/api/v1/hospitals/{hospital_id}/cases/{case_id}/decision",
+            json={"decision": decision},
+        )
+
+        assert response.status_code == 200
+        assert response.json()["status"] == decision
+
+        event = websocket.receive_json()
+
+        assert event == {
+            "event": f"HOSPITAL_CASE_{decision}",
+            "incident_id": incident_id,
+            "hospital_id": hospital_id,
+            "hospital_name": hospital_name,
+            "hospital_case_id": case_id,
+            "case_role": case_role,
+            "status": decision,
+        }
+
+
+def test_repeated_decision_does_not_broadcast_again(
+    api_environment,
+    monkeypatch,
+):
+    client, TestingSessionLocal = api_environment
+    incident_id = create_incident(client)
+
+    with TestingSessionLocal() as db:
+        hospital = create_hospital(db)
+        case = create_hospital_case(
+            db,
+            hospital.id,
+            incident_id,
+        )
+
+        hospital_id = hospital.id
+        case_id = case.id
+
+    broadcast_mock = AsyncMock()
+    monkeypatch.setattr(manager, "broadcast", broadcast_mock)
+
+    url = (
+        f"/api/v1/hospitals/{hospital_id}/cases/"
+        f"{case_id}/decision"
+    )
+
+    first_response = client.post(
+        url,
+        json={"decision": "ACCEPTED"},
+    )
+
+    second_response = client.post(
+        url,
+        json={"decision": "DIVERTED"},
+    )
+
+    assert first_response.status_code == 200
+    assert second_response.status_code == 409
+
+    # Only the successful decision should broadcast.
+    broadcast_mock.assert_awaited_once()
+
+    event = broadcast_mock.await_args.args[0]
+    assert event["event"] == "HOSPITAL_CASE_ACCEPTED"
+    assert event["status"] == "ACCEPTED"
