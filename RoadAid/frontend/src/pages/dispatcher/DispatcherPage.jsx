@@ -14,6 +14,7 @@ import {
 
 import DispatcherMap from "../../components/maps/DispatcherMap";
 import RoutingRecommendation from "../../components/ui/RoutingRecommendation";
+import { useDispatcherWebSocket } from "../../hooks/useDispatcherWebSocket";
 
 function formatDate(value) {
   if (!value) return "Unknown";
@@ -78,6 +79,38 @@ function DispatcherPage() {
   const [approvalSubmitting, setApprovalSubmitting] = useState(false);
   const [approvalError, setApprovalError] = useState("");
   const [approvalSuccess, setApprovalSuccess] = useState("");
+  const [liveEvent, setLiveEvent] = useState(null);
+
+  async function handleWebSocketEvent(event) {
+    if (
+      !["HOSPITAL_CASE_ACCEPTED", "HOSPITAL_CASE_DIVERTED"].includes(
+        event.event,
+      )
+    ) {
+      return;
+    }
+
+    setLiveEvent({
+      ...event,
+      receivedAt: new Date().toISOString(),
+    });
+
+    try {
+      const [updatedHospitals, updatedIncidents] = await Promise.all([
+        getHospitals(),
+        getIncidents(),
+      ]);
+
+      setHospitals(updatedHospitals);
+      setIncidents(updatedIncidents);
+      setHospitalError("");
+      setIncidentError("");
+    } catch (error) {
+      console.error("Failed to refresh dashboard after live event:", error);
+    }
+  }
+
+  const connectionStatus = useDispatcherWebSocket(handleWebSocketEvent);
 
   const selectedIncident = incidents.find(
     (incident) => incident.id === selectedIncidentId,
@@ -401,7 +434,39 @@ function DispatcherPage() {
         <p className="mt-2 text-text-secondary">
           Monitor reported emergencies and registered hospitals.
         </p>
+
+        <div className="mt-3 flex items-center gap-2 text-sm">
+          <span
+            className={`h-2.5 w-2.5 rounded-full ${
+              connectionStatus === "CONNECTED"
+                ? "bg-green-500"
+                : "bg-amber-500"
+            }`}
+          />
+          <span className="text-text-secondary">
+            Live updates: {connectionStatus.toLowerCase()}
+          </span>
+        </div>
       </header>
+
+      {liveEvent && (
+        <div
+          role="status"
+          className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900"
+        >
+          <strong>
+            {liveEvent.event === "HOSPITAL_CASE_ACCEPTED"
+              ? "Hospital accepted a case"
+              : "Hospital diverted a case"}
+          </strong>
+          <p className="mt-1">
+            {liveEvent.hospital_name} · Incident #{liveEvent.incident_id}
+          </p>
+          <p className="mt-1 text-xs text-blue-800">
+            Received: {formatDate(liveEvent.receivedAt)}
+          </p>
+        </div>
+      )}
 
       {/* Incident Feed */}
       <section className="rounded-xl border border-border bg-white p-5 shadow-sm">

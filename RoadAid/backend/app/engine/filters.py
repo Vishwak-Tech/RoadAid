@@ -13,10 +13,12 @@ def _utc(value: datetime) -> datetime:
 
 
 def _age_hours(timestamp: datetime, now: datetime) -> float:
+    """Calculate timestamp age in hours."""
     return (_utc(now) - _utc(timestamp)).total_seconds() / 3600
 
 
 def _is_stale(timestamp: datetime, now: datetime) -> bool:
+    """Check whether operational data exceeds the hard staleness cutoff."""
     return (
         _age_hours(timestamp, now)
         > CONFIG.hard_staleness_cutoff_hours
@@ -44,7 +46,6 @@ def filter_hospitals(hospitals, incident, now=None):
             "rejections": [...]
         }
     """
-
     now = now or datetime.now(timezone.utc)
 
     definitive_candidates = []
@@ -54,11 +55,9 @@ def filter_hospitals(hospitals, incident, now=None):
     required_capabilities = get_required_capabilities(incident)
 
     for hospital in hospitals:
-
         # ------------------------------------
         # Definitive-care filtering
         # ------------------------------------
-
         definitive_reasons = []
 
         if hospital.is_diverted:
@@ -76,13 +75,11 @@ def filter_hospitals(hospitals, incident, now=None):
         if missing_capabilities:
             definitive_reasons.append("REJECT_MISSING_CAPABILITY")
 
-        if _is_stale(hospital.beds_updated_at, now):
+        # Capability data must be fresh for every definitive candidate.
+        if _is_stale(hospital.capabilities_updated_at, now):
             definitive_reasons.append("REJECT_STALE_DATA")
 
-        if (
-            required_capabilities
-            and _is_stale(hospital.capabilities_updated_at, now)
-        ):
+        if _is_stale(hospital.beds_updated_at, now):
             definitive_reasons.append("REJECT_STALE_DATA")
 
         if definitive_reasons:
@@ -99,7 +96,6 @@ def filter_hospitals(hospitals, incident, now=None):
         # ------------------------------------
         # Stabilization filtering
         # ------------------------------------
-
         stabilization_reasons = []
 
         eligible_level = hospital.trauma_level in {

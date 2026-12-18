@@ -1,4 +1,3 @@
-
 [
   {
     "hospital_code": "DEMO-HOSP-001",
@@ -24,9 +23,9 @@
     "available_trauma_beds": 5,
     "available_er_bays": 4,
     "is_diverted": false,
-    "beds_updated_at": "2026-12-15T12:00:00+00:00",
-    "capabilities_updated_at": "2026-12-15T12:00:00+00:00",
-    "diversion_updated_at": "2026-12-15T12:00:00+00:00"
+    "beds_updated_at": "2026-12-18T10:00:00+00:00",
+    "capabilities_updated_at": "2026-12-18T10:00:00+00:00",
+    "diversion_updated_at": "2026-12-18T10:00:00+00:00"
   },
   {
     "hospital_code": "DEMO-HOSP-002",
@@ -52,9 +51,9 @@
     "available_trauma_beds": 0,
     "available_er_bays": 2,
     "is_diverted": false,
-    "beds_updated_at": "2026-12-15T12:00:00+00:00",
-    "capabilities_updated_at": "2026-12-15T12:00:00+00:00",
-    "diversion_updated_at": "2026-12-15T12:00:00+00:00"
+    "beds_updated_at": "2026-12-18T10:00:00+00:00",
+    "capabilities_updated_at": "2026-12-18T10:00:00+00:00",
+    "diversion_updated_at": "2026-12-18T10:00:00+00:00"
   },
   {
     "hospital_code": "DEMO-HOSP-003",
@@ -80,9 +79,9 @@
     "available_trauma_beds": 4,
     "available_er_bays": 3,
     "is_diverted": true,
-    "beds_updated_at": "2026-12-15T12:00:00+00:00",
-    "capabilities_updated_at": "2026-12-15T12:00:00+00:00",
-    "diversion_updated_at": "2026-12-15T12:00:00+00:00"
+    "beds_updated_at": "2026-12-18T10:00:00+00:00",
+    "capabilities_updated_at": "2026-12-18T10:00:00+00:00",
+    "diversion_updated_at": "2026-12-18T10:00:00+00:00"
   },
   {
     "hospital_code": "DEMO-HOSP-004",
@@ -108,9 +107,9 @@
     "available_trauma_beds": 0,
     "available_er_bays": 2,
     "is_diverted": false,
-    "beds_updated_at": "2026-12-15T12:00:00+00:00",
-    "capabilities_updated_at": "2026-12-15T12:00:00+00:00",
-    "diversion_updated_at": "2026-12-15T12:00:00+00:00"
+    "beds_updated_at": "2026-12-18T10:00:00+00:00",
+    "capabilities_updated_at": "2026-12-18T10:00:00+00:00",
+    "diversion_updated_at": "2026-12-18T10:00:00+00:00"
   },
   {
     "hospital_code": "DEMO-HOSP-005",
@@ -136,8 +135,8 @@
     "available_trauma_beds": 3,
     "available_er_bays": 2,
     "is_diverted": false,
-    "beds_updated_at": "2026-12-15T12:00:00+00:00",
+    "beds_updated_at": "2026-12-18T10:00:00+00:00",
     "capabilities_updated_at": "2026-12-14T00:00:00+00:00",
-    "diversion_updated_at": "2026-12-15T12:00:00+00:00"
+    "diversion_updated_at": "2026-12-18T10:00:00+00:00"
   }
 ]
