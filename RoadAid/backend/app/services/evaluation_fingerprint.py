@@ -33,7 +33,10 @@ def _incident_snapshot(incident):
         "patient_count",
     )
 
-    return {field: _value(incident, field) for field in fields}
+    return {
+        field: _value(incident, field)
+        for field in fields
+    }
 
 
 def _hospital_snapshot(hospital):
@@ -67,7 +70,7 @@ def _hospital_snapshot(hospital):
 
 
 def _ranking_snapshot(ranking):
-    """Keep stable ranking identity and order, not volatile risk estimates."""
+    """Keep stable ranking identity and order, excluding volatile estimates."""
     return [
         {
             "hospital_id": item.get("hospital_id"),
@@ -77,6 +80,32 @@ def _ranking_snapshot(ranking):
         }
         for item in (ranking or [])
     ]
+
+
+def _route_snapshot(route):
+    """
+    Preserve route decisions and ETA legs while normalizing nested rankings.
+
+    Stabilization-first routes contain a separate ranking inside leg_2.
+    That ranking must receive the same normalization as the top-level one.
+    """
+    if route is None:
+        return None
+
+    snapshot = dict(route)
+
+    leg_2 = snapshot.get("leg_2")
+
+    if isinstance(leg_2, dict):
+        stable_leg_2 = dict(leg_2)
+
+        stable_leg_2["ranking"] = _ranking_snapshot(
+            leg_2.get("ranking", [])
+        )
+
+        snapshot["leg_2"] = stable_leg_2
+
+    return snapshot
 
 
 def generate_evaluation_fingerprint(
@@ -101,7 +130,7 @@ def generate_evaluation_fingerprint(
 
     fingerprint_payload = {
         "trigger": result.get("trigger"),
-        "route": result.get("route"),
+        "route": _route_snapshot(result.get("route")),
         "ranking": _ranking_snapshot(result.get("ranking", [])),
         "rejections": result.get("rejections", []),
         "eligible_definitive_hospital_ids": result.get(
@@ -113,14 +142,16 @@ def generate_evaluation_fingerprint(
         "direct_bypass_alternative": stable_bypass,
         "incident": (
             _incident_snapshot(incident)
-            if incident is not None else None
+            if incident is not None
+            else None
         ),
         "hospitals": (
             sorted(
                 [_hospital_snapshot(h) for h in hospitals],
                 key=lambda item: item["id"],
             )
-            if hospitals is not None else None
+            if hospitals is not None
+            else None
         ),
     }
 

@@ -2,6 +2,7 @@
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
+from typing import Literal
 
 
 class HospitalResponse(BaseModel):
@@ -21,3 +22,18 @@ class HospitalResponse(BaseModel):
     beds_updated_at: datetime
     capabilities_updated_at: datetime
     diversion_updated_at: datetime
+
+
+class HospitalCaseResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    incident_id: int
+    hospital_id: int
+    case_role: str
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+class HospitalCaseDecisionRequest(BaseModel):
+    decision: Literal["ACCEPTED", "DIVERTED"]

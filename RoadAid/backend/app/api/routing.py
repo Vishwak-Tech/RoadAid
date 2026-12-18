@@ -1,10 +1,16 @@
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.engine.service import calculate_route
-from app.models import Hospital, Incident, DispatchApproval
+from app.models import (
+    Hospital,
+    HospitalCase,
+    Incident,
+    DispatchApproval,
+)
 from app.schemas import (
     RoutingEvaluationRequest,
     RoutingEvaluationResponse,
@@ -16,6 +22,7 @@ from app.services.eta import calculate_eta
 from app.services.evaluation_fingerprint import (
     generate_evaluation_fingerprint,
 )
+
 
 router = APIRouter(prefix="/routing", tags=["Routing"])
 
@@ -50,7 +57,10 @@ def build_eta_maps(incident, hospitals):
     }
 
     eta_between_origin = {
-        (source.id, destination.id): get_eta(source.id, destination.id)
+        (source.id, destination.id): get_eta(
+            source.id,
+            destination.id,
+        )
         for source in hospitals
         for destination in hospitals
         if source.id != destination.id
@@ -83,6 +93,133 @@ def build_eta_maps(incident, hospitals):
         eta_between_from_stabilizer,
         eta_metadata,
     )
+
+
+def get_hospital_assignments(route):
+    """
+    Extract hospital assignments from an approved route.
+
+    Direct route:
+        DEFINITIVE
+
+    Stabilization-first route:
+        STABILIZATION
+        DEFINITIVE
+    """
+
+    assignments = []
+
+    leg_1 = route.get("leg_1")
+    leg_2 = route.get("leg_2")
+
+    if leg_1 is not None and leg_2 is not None:
+        stabilization_hospital_id = leg_1.get(
+            "destination_hospital_id"
+        )
+
+        definitive_hospital_id = leg_2.get(
+            "destination_hospital_id"
+        )
+
+        if stabilization_hospital_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Stabilization hospital is missing from the route.",
+            )
+
+        if definitive_hospital_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Definitive hospital is missing from the route.",
+            )
+
+        assignments.extend([
+            (stabilization_hospital_id, "STABILIZATION"),
+            (definitive_hospital_id, "DEFINITIVE"),
+        ])
+
+    else:
+        definitive_hospital_id = route.get(
+            "destination_hospital_id"
+        )
+
+        if definitive_hospital_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Definitive hospital is missing from the route.",
+            )
+
+        assignments.append(
+            (definitive_hospital_id, "DEFINITIVE")
+        )
+
+    return assignments
+
+
+def create_hospital_cases(
+    db: Session,
+    incident_id: int,
+    assignments: list[tuple[int, str]],
+):
+    """
+    Create missing hospital case assignments.
+
+    Existing assignments are preserved, making retries idempotent.
+    """
+
+    hospital_ids = {
+        hospital_id
+        for hospital_id, _ in assignments
+    }
+
+    existing_hospitals = set(
+        db.scalars(
+            select(Hospital.id).where(
+                Hospital.id.in_(hospital_ids)
+            )
+        ).all()
+    )
+
+    missing_hospitals = hospital_ids - existing_hospitals
+
+    if missing_hospitals:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "One or more assigned hospitals no longer exist: "
+                f"{sorted(missing_hospitals)}"
+            ),
+        )
+
+    existing_cases = db.execute(
+        select(
+            HospitalCase.hospital_id,
+            HospitalCase.case_role,
+        ).where(
+            HospitalCase.incident_id == incident_id,
+            HospitalCase.hospital_id.in_(hospital_ids),
+        )
+    ).all()
+
+    existing_assignments = {
+        (hospital_id, case_role)
+        for hospital_id, case_role in existing_cases
+    }
+
+    for hospital_id, case_role in assignments:
+        assignment = (hospital_id, case_role)
+
+        if assignment in existing_assignments:
+            continue
+
+        db.add(
+            HospitalCase(
+                incident_id=incident_id,
+                hospital_id=hospital_id,
+                case_role=case_role,
+                status="PENDING",
+            )
+        )
 
 
 @router.post(
@@ -157,7 +294,6 @@ def submit_dispatch_approval(
     payload: DispatchApprovalRequest,
     db: Session = Depends(get_db),
 ):
-    # Verify that the incident exists.
     incident = db.get(Incident, payload.incident_id)
 
     if incident is None:
@@ -166,9 +302,10 @@ def submit_dispatch_approval(
             detail="Incident not found.",
         )
 
-    # Recalculate the current routing evaluation.
     current_evaluation = evaluate_incident_route(
-        RoutingEvaluationRequest(incident_id=payload.incident_id),
+        RoutingEvaluationRequest(
+            incident_id=payload.incident_id
+        ),
         db,
     )
 
@@ -176,7 +313,6 @@ def submit_dispatch_approval(
         "evaluation_fingerprint"
     )
 
-    # Reject approval if the recommendation has changed.
     if current_fingerprint != payload.evaluation_fingerprint:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -191,32 +327,21 @@ def submit_dispatch_approval(
 
     decision = route.get("decision") or trigger.get("decision", "")
 
-    # Escalations require coordination, not normal route approval.
+    assignments = []
+
     if payload.decision == "APPROVED":
         if decision.startswith("ESCALATE_"):
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Escalation recommendations cannot be approved as normal routes.",
+                detail=(
+                    "Escalation recommendations cannot be "
+                    "approved as normal routes."
+                ),
             )
 
-        has_destination = (
-            route.get("destination_hospital_id") is not None
-            or (
-                route.get("leg_1") is not None
-                and route.get("leg_2") is not None
-                and route.get("leg_2", {}).get(
-                    "destination_hospital_id"
-                ) is not None
-            )
-        )
+        assignments = get_hospital_assignments(route)
 
-        if not has_destination:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Cannot approve a recommendation without a definitive destination.",
-            )
-
-    # Make repeated identical submissions idempotent.
+    # Preserve idempotency for identical dispatcher decisions.
     existing = db.scalar(
         select(DispatchApproval)
         .where(
@@ -228,21 +353,47 @@ def submit_dispatch_approval(
         .order_by(DispatchApproval.id.desc())
     )
 
-    if existing is not None:
-        return existing
+    try:
+        if existing is not None:
+            if payload.decision == "APPROVED":
+                create_hospital_cases(
+                    db=db,
+                    incident_id=payload.incident_id,
+                    assignments=assignments,
+                )
+                db.commit()
 
-    approval = DispatchApproval(
-        incident_id=payload.incident_id,
-        evaluation_fingerprint=payload.evaluation_fingerprint,
-        decision=payload.decision,
-        remarks=payload.remarks,
-    )
+            return existing
 
-    db.add(approval)
-    db.commit()
-    db.refresh(approval)
+        approval = DispatchApproval(
+            incident_id=payload.incident_id,
+            evaluation_fingerprint=payload.evaluation_fingerprint,
+            decision=payload.decision,
+            remarks=payload.remarks,
+        )
 
-    return approval
+        db.add(approval)
+
+        if payload.decision == "APPROVED":
+            create_hospital_cases(
+                db=db,
+                incident_id=payload.incident_id,
+                assignments=assignments,
+            )
+
+        # Approval and hospital assignments are committed atomically.
+        db.commit()
+        db.refresh(approval)
+
+        return approval
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception:
+        db.rollback()
+        raise
 
 
 @router.get(
@@ -261,7 +412,6 @@ def get_dispatch_approval_status(
             detail="Incident not found.",
         )
 
-    # Recalculate the current recommendation and its fingerprint.
     evaluation = evaluate_incident_route(
         RoutingEvaluationRequest(incident_id=incident_id),
         db,
@@ -269,7 +419,6 @@ def get_dispatch_approval_status(
 
     fingerprint = evaluation["evaluation_fingerprint"]
 
-    # Find the latest decision for this exact evaluation.
     approval = db.scalar(
         select(DispatchApproval)
         .where(

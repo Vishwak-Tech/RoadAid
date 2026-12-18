@@ -4,7 +4,11 @@ from app.schemas.incident import (
     IncidentResponse,
     BreathingConfirmationRequest,
 )
-from app.schemas.hospital import HospitalResponse
+from app.schemas.hospital import (
+    HospitalResponse,
+    HospitalCaseResponse,
+    HospitalCaseDecisionRequest,
+)
 from app.schemas.routing import (
     RankingItem,
     RouteLeg,
@@ -24,6 +28,8 @@ __all__ = [
     "IncidentResponse",
     "BreathingConfirmationRequest",
     "HospitalResponse",
+    "HospitalCaseResponse",
+    "HospitalCaseDecisionRequest",
     "RankingItem",
     "RouteLeg",
     "RouteResponse",
