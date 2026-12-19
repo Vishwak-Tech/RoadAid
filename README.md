@@ -9,14 +9,12 @@
 *From crash report to the appropriate trauma facility, with every routing decision explained.*
 
 📍 **NH-765 Hyderabad–Srisailam Corridor · Telangana, India**
-🏆 **IIT Madras Road Safety Hackathon 2027 — Project Submission**
+🏆 **IIT Madras Road Safety Hackathon 2027**
 
 ![Tests](https://img.shields.io/badge/backend%20tests-111%20passing-brightgreen)
 ![Status](https://img.shields.io/badge/status-hackathon%20prototype-orange)
 ![Portals](https://img.shields.io/badge/portals-3-blue)
 ![Languages](https://img.shields.io/badge/reporting-EN%20%7C%20HI%20%7C%20TE-8A2BE2)
-
-[The Problem](#the-problem) · [Our Solution](#our-solution) · [Portals](#application-portals) · [Quick Start](#quick-start) · [Routing Engine](#trauma-capability-routing-engine) · [Benchmark](#benchmark-honest-reading) · [Limitations](#limitations)
 
 </div>
 
@@ -69,10 +67,6 @@ RoadAid explores a more informed approach for the **NH-765 corridor** (Hyderabad
 ![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?logo=github&logoColor=white)
 
 </details>
-
----
-## 🚨 The Problem
----
 
 ## 🖥️ Application Screenshots
 
