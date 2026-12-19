@@ -1,18 +1,77 @@
+<div align="center">
+
 # 🚑 RoadAid
+
 ### Explainable Trauma-Capability Routing & Crash Response Coordination
 
-**Right Hospital. Right Response. Better Coordination.**
+**Right hospital. Right response. Better coordination.**
 
-RoadAid is an intelligent crash-response coordination prototype focused on the **NH-765 Hyderabad–Srisailam highway corridor in Telangana, India**.
+*From crash report to the appropriate trauma facility, with every routing decision explained.*
 
-When a road accident occurs, the nearest hospital is not necessarily the most appropriate destination. A hospital may be geographically close but lack the capabilities or availability required to handle the patient's condition.
+📍 **NH-765 Hyderabad–Srisailam Corridor · Telangana, India**
+🏆 **IIT Madras Road Safety Hackathon 2027 — Project Submission**
 
-RoadAid explores a more informed approach by combining **incident reporting, capability-aware hospital routing, explainable recommendations, dispatcher approval, and hospital-side coordination** into a unified platform.
+![Tests](https://img.shields.io/badge/backend%20tests-111%20passing-brightgreen)
+![Status](https://img.shields.io/badge/status-hackathon%20prototype-orange)
+![Portals](https://img.shields.io/badge/portals-3-blue)
+![Languages](https://img.shields.io/badge/reporting-EN%20%7C%20HI%20%7C%20TE-8A2BE2)
 
-> **Our objective:** Help coordinate the right hospital response instead of relying on geographical proximity alone.
+[The Problem](#the-problem) · [Our Solution](#our-solution) · [Portals](#application-portals) · [Quick Start](#quick-start) · [Routing Engine](#trauma-capability-routing-engine) · [Benchmark](#benchmark-honest-reading) · [Limitations](#limitations)
 
-**Project scope:** RoadAid is a research and hackathon prototype. It is not a certified emergency dispatch system, a clinical decision-support system, or a replacement for professional emergency services.
+</div>
 
+---
+
+## Overview
+
+When a road accident happens, the **nearest hospital is not always the right one**. A facility may be close yet lack the capabilities, free beds or operational status needed for the patient's injuries, and that means a delay and a second transfer.
+
+RoadAid explores a more informed approach for the **NH-765 corridor** (Hyderabad ORR Exit 14 → Tukkuguda → Kadthal → Amangal → Veldanda → Kalwakurthy → Achampet → Mannanur → Srisailam). It combines:
+
+- 📝 **Incident reporting** with patient observations and location
+- 🏥 **Capability-aware hospital routing** that checks suitability before distance
+- 💡 **Explainable recommendations** built on explicit rules, not a black box
+- ✅ **Dispatcher approval** before any assignment is created
+- 🔄 **Hospital-side coordination** with accept/divert and live updates
+
+> **Our objective:** help coordinate the *right* hospital response instead of relying on geographical proximity alone.
+
+> **⚠️ Project scope.** RoadAid is a research and hackathon prototype. It is **not** a certified emergency dispatch system, not a clinical decision-support system, and not a replacement for professional emergency services. Hospital categories are *"Prototype trauma-capability categories assigned from published infrastructure criteria, pending official verification."*
+
+<details>
+<summary><b>🛠️ Technology stack</b></summary>
+
+<br>
+
+**Frontend**
+
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?logo=javascript&logoColor=black)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![React Router](https://img.shields.io/badge/React_Router-7-CA4245?logo=reactrouter&logoColor=white)
+![Leaflet](https://img.shields.io/badge/Leaflet-Maps-199900?logo=leaflet&logoColor=white)
+
+**Backend & database**
+
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-Validation-E92063)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-ORM-D71F00)
+![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?logo=sqlite&logoColor=white)
+
+**Real-time, testing & tools**
+
+![WebSockets](https://img.shields.io/badge/WebSockets-Real--Time-010101)
+![Pytest](https://img.shields.io/badge/Pytest-Testing-0A9EDC?logo=pytest&logoColor=white)
+![HTTPX](https://img.shields.io/badge/HTTPX-API_Testing-3776AB)
+![Git](https://img.shields.io/badge/Git-Version_Control-F05032?logo=git&logoColor=white)
+![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?logo=github&logoColor=white)
+
+</details>
+
+---
+## 🚨 The Problem
 ---
 
 ## 🖥️ Application Screenshots
