@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { getHospitals } from "../../services/hospitalService";
 import {
@@ -42,15 +42,15 @@ function approvalStatusLabel(status) {
 }
 
 function DispatcherPage() {
+  const selectedIncidentRef = useRef(null);
+
   const [hospitals, setHospitals] = useState([]);
   const [incidents, setIncidents] = useState([]);
 
   const [selectedIncidentId, setSelectedIncidentId] = useState(null);
 
-  const [hospitalLoading, setHospitalLoading] = useState(true);
   const [incidentLoading, setIncidentLoading] = useState(true);
 
-  const [hospitalError, setHospitalError] = useState("");
   const [incidentError, setIncidentError] = useState("");
 
   const [routingState, setRoutingState] = useState({
@@ -103,7 +103,6 @@ function DispatcherPage() {
 
       setHospitals(updatedHospitals);
       setIncidents(updatedIncidents);
-      setHospitalError("");
       setIncidentError("");
     } catch (error) {
       console.error("Failed to refresh dashboard after live event:", error);
@@ -115,6 +114,16 @@ function DispatcherPage() {
   const selectedIncident = incidents.find(
     (incident) => incident.id === selectedIncidentId,
   );
+
+  // Scroll to the selected incident after its details section is rendered.
+  useEffect(() => {
+    if (selectedIncidentId == null || !selectedIncident) return;
+
+    selectedIncidentRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }, [selectedIncidentId, selectedIncident]);
 
   const routing =
     routingState.incidentId === selectedIncidentId
@@ -175,19 +184,13 @@ function DispatcherPage() {
         const data = await getHospitals();
         setHospitals(data);
       } catch (err) {
-        setHospitalError(err.message || "Failed to load hospitals.");
-      } finally {
-        setHospitalLoading(false);
+        console.error("Failed to load hospitals:", err);
       }
 
       try {
         const data = await getIncidents();
 
         setIncidents(data);
-
-        if (data.length > 0) {
-          setSelectedIncidentId(data[0].id);
-        }
       } catch (err) {
         setIncidentError(err.message || "Failed to load incidents.");
       } finally {
@@ -607,9 +610,23 @@ function DispatcherPage() {
         selectedIncidentId={selectedIncidentId}
       />
 
+      {!selectedIncident && !incidentLoading && !incidentError && incidents.length > 0 && (
+        <section className="rounded-xl border border-dashed border-blue-200 bg-blue-50/50 p-6 text-center">
+          <h2 className="text-lg font-semibold text-text-primary">
+            No incident selected
+          </h2>
+          <p className="mt-2 text-sm text-text-secondary">
+            Select “View incident details” on a report above to inspect observations and evaluate hospital routing.
+          </p>
+        </section>
+      )}
+
       {/* Selected Incident Details */}
       {selectedIncident && (
-        <section className="rounded-xl border border-primary/30 bg-white p-5 shadow-sm">
+        <section
+          ref={selectedIncidentRef}
+          className="scroll-mt-24 rounded-xl border border-primary/30 bg-white p-5 shadow-sm"
+        >
           <div className="mb-5">
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
               Selected Incident
@@ -625,12 +642,6 @@ function DispatcherPage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <p className="text-xs text-text-secondary">Incident ID</p>
-              <p className="mt-1 font-semibold">
-                #{selectedIncident.id}
-              </p>
-            </div>
 
             <div>
               <p className="text-xs text-text-secondary">Patient count</p>
@@ -978,104 +989,6 @@ function DispatcherPage() {
           )}
         </section>
       )}
-
-      {/* Hospital Overview */}
-      <section className="rounded-xl border border-border bg-white p-5 shadow-sm">
-        <div className="mb-5 flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-semibold text-text-primary">
-              Registered Hospitals
-            </h2>
-
-            <p className="mt-1 text-sm text-text-secondary">
-              Current prototype hospital capacity information.
-            </p>
-          </div>
-
-          <span className="rounded-full bg-primary-light px-3 py-1 text-sm font-medium text-primary">
-            {hospitals.length} hospitals
-          </span>
-        </div>
-
-        {hospitalLoading && (
-          <p className="text-sm text-text-secondary">
-            Loading hospitals...
-          </p>
-        )}
-
-        {hospitalError && (
-          <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
-            {hospitalError}
-          </p>
-        )}
-
-        {!hospitalLoading && !hospitalError && hospitals.length === 0 && (
-          <p className="text-sm text-text-secondary">
-            No hospitals found.
-          </p>
-        )}
-
-        {!hospitalLoading && !hospitalError && hospitals.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border text-text-secondary">
-                <tr>
-                  <th className="px-3 py-3">Hospital</th>
-                  <th className="px-3 py-3">Trauma level</th>
-                  <th className="px-3 py-3">Available beds</th>
-                  <th className="px-3 py-3">ER bays</th>
-                  <th className="px-3 py-3">Diversion</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {hospitals.map((hospital) => (
-                  <tr
-                    key={hospital.id}
-                    className="border-b border-border last:border-0"
-                  >
-                    <td className="px-3 py-4">
-                      <p className="font-medium text-text-primary">
-                        {hospital.name}
-                      </p>
-
-                      <p className="mt-1 text-xs text-text-secondary">
-                        {hospital.hospital_code}
-                      </p>
-                    </td>
-
-                    <td className="px-3 py-4">
-                      {hospital.trauma_level}
-                    </td>
-
-                    <td className="px-3 py-4">
-                      {hospital.available_trauma_beds}
-                    </td>
-
-                    <td className="px-3 py-4">
-                      {hospital.available_er_bays}
-                    </td>
-
-                    <td className="px-3 py-4">
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-medium ${
-                          hospital.is_diverted
-                            ? "bg-red-50 text-red-700"
-                            : "bg-slate-100 text-slate-700"
-                        }`}
-                      >
-                        {hospital.is_diverted
-                          ? "Diverted"
-                          : "Not diverted"}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
     </div>
   );
 }

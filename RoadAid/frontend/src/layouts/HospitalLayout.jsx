@@ -1,6 +1,7 @@
 
 import { Outlet } from 'react-router-dom'
 import { Hospital, ShieldCheck } from 'lucide-react'
+import PortalNavigation from '../components/ui/PortalNavigation'
 
 function HospitalLayout() {
   return (
@@ -14,7 +15,9 @@ function HospitalLayout() {
 
             <div>
               <h1 className="font-bold text-text-primary">RoadAid</h1>
-              <p className="text-xs text-text-secondary">Hospital Portal</p>
+              <p className="text-xs text-text-secondary">
+                Hospital Portal
+              </p>
             </div>
           </div>
 
@@ -24,6 +27,8 @@ function HospitalLayout() {
           </div>
         </div>
       </header>
+
+      <PortalNavigation />
 
       <main className="mx-auto max-w-6xl px-4 py-6">
         <Outlet />

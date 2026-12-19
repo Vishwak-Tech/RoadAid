@@ -492,51 +492,66 @@ function RoutingRecommendation({ evaluation }) {
       </div>
 
       {/* 5. Hospital rejection explanations */}
-      <div className="rounded-xl border border-[#E2EAF5] bg-white p-5">
-        <h3 className="font-semibold text-[#172554]">
-          Why other hospitals were excluded
-        </h3>
-
-        {rejections.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-500">
-            No hospital rejections were returned.
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {rejections.map((item, index) => (
-              <div
-                key={`${item.hospital_id}-${item.candidate_type}-${index}`}
-                className="rounded-lg border border-slate-100 p-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-medium text-slate-800">
-                    {item.hospital_name}
-                  </p>
-
-                  <span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">
-                    {formatLabel(item.candidate_type)}
-                  </span>
-                </div>
-
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-red-700">
-                  {(item.reasons || []).map((reason) => (
-                    <li key={reason}>
-                      {rejectionLabels[reason] || formatLabel(reason)}
-                    </li>
-                  ))}
-                </ul>
-
-                {item.missing_capabilities?.length > 0 && (
-                  <p className="mt-2 text-xs text-slate-500">
-                    Missing capabilities:{" "}
-                    {item.missing_capabilities.join(", ")}
-                  </p>
-                )}
-              </div>
-            ))}
+      <details className="group rounded-xl border border-[#E2EAF5] bg-white">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5">
+          <div>
+            <h3 className="font-semibold text-[#172554]">
+              Why other hospitals were excluded
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Expand to review the reasons and missing capabilities.
+            </p>
           </div>
-        )}
-      </div>
+          <span
+            aria-hidden="true"
+            className="shrink-0 text-lg text-slate-500 transition-transform group-open:rotate-180"
+          >
+            ⌄
+          </span>
+        </summary>
+
+        <div className="border-t border-[#E2EAF5] p-5">
+          {rejections.length === 0 ? (
+            <p className="text-sm text-slate-500">
+              No hospital rejections were returned.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {rejections.map((item, index) => (
+                <div
+                  key={`${item.hospital_id}-${item.candidate_type}-${index}`}
+                  className="rounded-lg border border-slate-100 p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-medium text-slate-800">
+                      {item.hospital_name}
+                    </p>
+
+                    <span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">
+                      {formatLabel(item.candidate_type)}
+                    </span>
+                  </div>
+
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-red-700">
+                    {(item.reasons || []).map((reason) => (
+                      <li key={reason}>
+                        {rejectionLabels[reason] || formatLabel(reason)}
+                      </li>
+                    ))}
+                  </ul>
+
+                  {item.missing_capabilities?.length > 0 && (
+                    <p className="mt-2 text-xs text-slate-500">
+                      Missing capabilities:{" "}
+                      {item.missing_capabilities.join(", ")}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </details>
 
       {/* 6. ETA and safety limitations */}
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
