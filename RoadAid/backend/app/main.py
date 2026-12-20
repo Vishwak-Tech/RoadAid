@@ -15,22 +15,14 @@ app = FastAPI(
 )
 
 
-frontend_url = os.getenv(
+FRONTEND_URL = os.getenv(
     "FRONTEND_URL",
     "http://localhost:5173",
 )
 
-allowed_origins = [
-    "http://localhost:5173",
-]
-
-if frontend_url not in allowed_origins:
-    allowed_origins.append(frontend_url)
-
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
+    allow_origins=[FRONTEND_URL],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
