@@ -1,0 +1,140 @@
+﻿|-- backend
+|   |-- app
+|   |   |-- api
+|   |   |   |-- __init__.py
+|   |   |   |-- hospitals.py
+|   |   |   |-- incidents.py
+|   |   |   \-- routing.py
+|   |   |-- benchmark
+|   |   |   |-- __init__.py
+|   |   |   |-- baselines.py
+|   |   |   |-- ground_truth.py
+|   |   |   |-- metrics.py
+|   |   |   |-- runner.py
+|   |   |   \-- scenarios.py
+|   |   |-- engine
+|   |   |   |-- config.py
+|   |   |   |-- config_check.py
+|   |   |   |-- filters.py
+|   |   |   |-- ranking.py
+|   |   |   |-- service.py
+|   |   |   \-- trigger.py
+|   |   |-- models
+|   |   |   |-- __init__.py
+|   |   |   |-- audit_log.py
+|   |   |   |-- dispatch_approval.py
+|   |   |   |-- hospital.py
+|   |   |   |-- hospital_case.py
+|   |   |   \-- incident.py
+|   |   |-- schemas
+|   |   |   |-- __init__.py
+|   |   |   |-- dispatch_approval.py
+|   |   |   |-- hospital.py
+|   |   |   |-- incident.py
+|   |   |   \-- routing.py
+|   |   |-- services
+|   |   |   |-- eta.py
+|   |   |   |-- eta_matrix.py
+|   |   |   \-- evaluation_fingerprint.py
+|   |   |-- websocket
+|   |   |   |-- __init__.py
+|   |   |   |-- manager.py
+|   |   |   \-- router.py
+|   |   |-- __init__.py
+|   |   |-- database.py
+|   |   |-- db_check.py
+|   |   |-- init_db.py
+|   |   |-- main.py
+|   |   |-- refresh_demo_hospitals.py
+|   |   |-- seed.py
+|   |   |-- seed_demo.py
+|   |   \-- validate_candidates.py
+|   |-- data
+|   |   |-- demo_hospitals.json
+|   |   |-- hospital_candidates.json
+|   |   |-- hospitals.json
+|   |   \-- README.md
+|   |-- tests
+|   |   |-- test_api.py
+|   |   |-- test_benchmark.py
+|   |   |-- test_benchmark_baselines.py
+|   |   |-- test_benchmark_metrics.py
+|   |   |-- test_eta.py
+|   |   |-- test_eta_matrix.py
+|   |   |-- test_evaluation_fingerprint.py
+|   |   |-- test_filters.py
+|   |   |-- test_hospital_cases.py
+|   |   |-- test_ranking.py
+|   |   |-- test_routing_api.py
+|   |   |-- test_schemas.py
+|   |   |-- test_service.py
+|   |   |-- test_trigger.py
+|   |   \-- test_websocket.py
+|   |-- migrate_breathing_confirmation.py
+|   |-- migrate_dispatch_approval.py
+|   |-- migrate_hospital_cases.py
+|   |-- refresh_demo_hospital_telemetry.py
+|   |-- refresh_demo_hospitals.py
+|   |-- requirements.txt
+|   |-- roadaid.db
+|   |-- roadaid_before_breathing_migration_20261217_213618.db
+|   \-- roadaid_escalation_backup.db
+|-- frontend
+|   |-- public
+|   |   |-- favicon.svg
+|   |   \-- icons.svg
+|   |-- src
+|   |   |-- app
+|   |   |   \-- router.jsx
+|   |   |-- assets
+|   |   |   |-- hero.png
+|   |   |   |-- react.svg
+|   |   |   \-- vite.svg
+|   |   |-- components
+|   |   |   |-- maps
+|   |   |   |   \-- DispatcherMap.jsx
+|   |   |   \-- ui
+|   |   |       |-- AppNavbar.jsx
+|   |   |       |-- Badge.jsx
+|   |   |       |-- Button.jsx
+|   |   |       |-- Card.jsx
+|   |   |       |-- PageHeader.jsx
+|   |   |       |-- PortalNavigation.jsx
+|   |   |       \-- RoutingRecommendation.jsx
+|   |   |-- hooks
+|   |   |   \-- useDispatcherWebSocket.js
+|   |   |-- layouts
+|   |   |   |-- DispatcherLayout.jsx
+|   |   |   |-- HospitalLayout.jsx
+|   |   |   \-- ReporterLayout.jsx
+|   |   |-- pages
+|   |   |   |-- dispatcher
+|   |   |   |   |-- DispatcherHospitalsPage.jsx
+|   |   |   |   |-- DispatcherIncidentsPage.jsx
+|   |   |   |   |-- DispatcherMapPage.jsx
+|   |   |   |   \-- DispatcherPage.jsx
+|   |   |   |-- hospital
+|   |   |   |   \-- HospitalPage.jsx
+|   |   |   \-- reporter
+|   |   |       \-- ReporterPage.jsx
+|   |   |-- services
+|   |   |   |-- api.js
+|   |   |   |-- hospitalService.js
+|   |   |   |-- incidentService.js
+|   |   |   \-- routingService.js
+|   |   |-- utils
+|   |   |-- App.css
+|   |   |-- App.jsx
+|   |   |-- index.css
+|   |   \-- main.jsx
+|   |-- .env.local
+|   |-- .gitignore
+|   |-- eslint.config.js
+|   |-- index.html
+|   |-- package.json
+|   |-- package-lock.json
+|   |-- README.md
+|   |-- repository-tree.txt
+|   \-- vite.config.js
+|-- .gitignore
+\-- repository-tree.txt
