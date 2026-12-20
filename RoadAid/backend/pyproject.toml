@@ -3,6 +3,13 @@
 name = "roadaid-api"
 version = "1.0.0"
 requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "pydantic",
+    "sqlalchemy",
+    "python-dotenv",
+    "psycopg[binary]",
+]
 
 [tool.vercel]
 entrypoint = "app.main:app"
